@@ -510,6 +510,78 @@ export const useStoreReturnToken = <TError = ErrorType<CheckoutError>,
       return useMutation(getStoreReturnTokenMutationOptions(options));
     }
 
+export const getClearReturnTokenUrl = () => {
+
+
+
+
+  return `/api/checkout/return-token`
+}
+
+/**
+ * Forgets the stored return token, so the next checkout goes through the full Link connection flow again. Used to reset the one-click demo experience.
+ * @summary Clear the stored Mesh Managed Token
+ */
+export const clearReturnToken = async ( options?: RequestInit): Promise<ReturnTokenStoreResult> => {
+
+  return customFetch<ReturnTokenStoreResult>(getClearReturnTokenUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getClearReturnTokenMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearReturnToken>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof clearReturnToken>>, TError,void, TContext> => {
+
+const mutationKey = ['clearReturnToken'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof clearReturnToken>>, void> = () => {
+
+
+          return  clearReturnToken(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClearReturnTokenMutationResult = NonNullable<Awaited<ReturnType<typeof clearReturnToken>>>
+
+    export type ClearReturnTokenMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Clear the stored Mesh Managed Token
+ */
+export const useClearReturnToken = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearReturnToken>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof clearReturnToken>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getClearReturnTokenMutationOptions(options));
+    }
+
 export const getGetCheckoutPortfolioUrl = (transactionId: string,) => {
 
 

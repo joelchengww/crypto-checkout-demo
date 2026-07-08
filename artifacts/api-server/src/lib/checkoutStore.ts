@@ -58,6 +58,10 @@ export function getReturnToken(): ReturnToken | null {
   return returnToken;
 }
 
+export function clearReturnToken(): void {
+  returnToken = null;
+}
+
 /**
  * Merges a new transfer status update (from the webhook or the server-side
  * poll fallback) into the store. The webhook is the primary source of truth;

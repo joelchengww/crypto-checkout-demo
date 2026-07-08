@@ -11,6 +11,7 @@ import {
   StoreReturnTokenBody,
   StoreReturnTokenResponse,
   GetReturnTokenResponse,
+  ClearReturnTokenResponse,
 } from "@workspace/api-zod";
 import {
   createMeshLinkToken,
@@ -19,6 +20,7 @@ import {
   MeshConfigError,
 } from "../../lib/mesh";
 import {
+  clearReturnToken,
   getCheckoutSession,
   getReturnToken,
   getTransferStatus,
@@ -109,6 +111,14 @@ router.get("/checkout/return-token", (_req, res): void => {
       brokerType: token?.brokerType ?? null,
     }),
   );
+});
+
+router.delete("/checkout/return-token", (req, res): void => {
+  clearReturnToken();
+
+  req.log.info("Return token cleared for demo reset");
+
+  res.json(ClearReturnTokenResponse.parse({ success: true }));
 });
 
 router.post("/checkout/return-token", (req, res): void => {

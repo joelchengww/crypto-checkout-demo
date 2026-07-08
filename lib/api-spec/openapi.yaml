@@ -132,6 +132,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CheckoutError"
+    delete:
+      operationId: clearReturnToken
+      tags: [checkout]
+      summary: Clear the stored Mesh Managed Token
+      description: Forgets the stored return token, so the next checkout goes through the full Link connection flow again. Used to reset the one-click demo experience.
+      responses:
+        "200":
+          description: Return token cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnTokenStoreResult"
   /checkout/portfolio/{transactionId}:
     post:
       operationId: getCheckoutPortfolio

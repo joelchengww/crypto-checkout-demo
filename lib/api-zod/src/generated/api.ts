@@ -91,6 +91,15 @@ export const StoreReturnTokenResponse = zod.object({
 
 
 /**
+ * Forgets the stored return token, so the next checkout goes through the full Link connection flow again. Used to reset the one-click demo experience.
+ * @summary Clear the stored Mesh Managed Token
+ */
+export const ClearReturnTokenResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
  * Uses the accessToken stored for this transaction to call Mesh holdings/get and returns the current crypto holdings.
  * @summary Read the connected account's remaining portfolio
  */
