@@ -32,6 +32,12 @@ paths:
       tags: [checkout]
       summary: Create a Mesh Link payment token
       description: Mints a fresh Mesh Link token for a new checkout attempt and returns it with a new transaction id.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LinkTokenInput"
       responses:
         "200":
           description: Link token created
@@ -89,6 +95,43 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/TransferStatusResult"
+  /checkout/return-token:
+    get:
+      operationId: getReturnToken
+      tags: [checkout]
+      summary: Get the stored Mesh Managed Token for one-click return purchases
+      description: Returns the tokenId and brokerType captured from a previous successful connection, if any, so the client can skip re-linking the account on a repeat purchase.
+      responses:
+        "200":
+          description: Stored return token, if any
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnTokenResult"
+    post:
+      operationId: storeReturnToken
+      tags: [checkout]
+      summary: Store a Mesh Managed Token for one-click return purchases
+      description: Persists the tokenId and brokerType returned by the Mesh SDK's onIntegrationConnected callback, so a later checkout can pass it back into Link as accessTokens and skip re-authentication.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReturnTokenInput"
+      responses:
+        "200":
+          description: Return token stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReturnTokenStoreResult"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutError"
   /checkout/portfolio/{transactionId}:
     post:
       operationId: getCheckoutPortfolio
@@ -136,6 +179,13 @@ components:
           type: string
       required:
         - error
+    LinkTokenInput:
+      type: object
+      description: Optional per-checkout settings for the Mesh Link token being minted.
+      properties:
+        enableSmartFunding:
+          type: boolean
+          description: When true, enables Mesh SmartFunding (smart routing) so the transfer can auto-convert the user's other held assets to complete the payment if they don't hold the exact required asset.
     LinkTokenResult:
       type: object
       description: A freshly minted Mesh Link token plus the transaction id it is bound to.
@@ -237,4 +287,33 @@ components:
         - institutionName
         - positions
         - totalValue
+    ReturnTokenStoreResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+    ReturnTokenInput:
+      type: object
+      description: A Mesh Managed Token captured from onIntegrationConnected, to be stored for a future one-click return purchase.
+      properties:
+        tokenId:
+          type: string
+        brokerType:
+          type: string
+      required:
+        - tokenId
+        - brokerType
+    ReturnTokenResult:
+      type: object
+      description: The stored Mesh Managed Token for a return purchase, if the demo user has connected an account before.
+      properties:
+        tokenId:
+          type: ["string", "null"]
+        brokerType:
+          type: ["string", "null"]
+      required:
+        - tokenId
+        - brokerType
 

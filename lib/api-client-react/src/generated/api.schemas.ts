@@ -14,6 +14,14 @@ export interface CheckoutError {
 }
 
 /**
+ * Optional per-checkout settings for the Mesh Link token being minted.
+ */
+export interface LinkTokenInput {
+  /** When true, enables Mesh SmartFunding (smart routing) so the transfer can auto-convert the user's other held assets to complete the payment if they don't hold the exact required asset. */
+  enableSmartFunding?: boolean;
+}
+
+/**
  * A freshly minted Mesh Link token plus the transaction id it is bound to.
  */
 export interface LinkTokenResult {
@@ -76,5 +84,27 @@ export interface PortfolioResult {
   institutionName: string;
   positions: PortfolioPosition[];
   totalValue: number;
+}
+
+export interface ReturnTokenStoreResult {
+  success: boolean;
+}
+
+/**
+ * A Mesh Managed Token captured from onIntegrationConnected, to be stored for a future one-click return purchase.
+ */
+export interface ReturnTokenInput {
+  tokenId: string;
+  brokerType: string;
+}
+
+/**
+ * The stored Mesh Managed Token for a return purchase, if the demo user has connected an account before.
+ */
+export interface ReturnTokenResult {
+  /** @nullable */
+  tokenId: string | null;
+  /** @nullable */
+  brokerType: string | null;
 }
 

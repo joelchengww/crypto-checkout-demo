@@ -21,6 +21,10 @@ export const HealthCheckResponse = zod.object({
  * Mints a fresh Mesh Link token for a new checkout attempt and returns it with a new transaction id.
  * @summary Create a Mesh Link payment token
  */
+export const CreateLinkTokenBody = zod.object({
+  "enableSmartFunding": zod.boolean().optional().describe('When true, enables Mesh SmartFunding (smart routing) so the transfer can auto-convert the user\'s other held assets to complete the payment if they don\'t hold the exact required asset.')
+}).describe('Optional per-checkout settings for the Mesh Link token being minted.')
+
 export const CreateLinkTokenResponse = zod.object({
   "linkToken": zod.string(),
   "transactionId": zod.string(),
@@ -60,6 +64,30 @@ export const GetTransferStatusResponse = zod.object({
   "destinationAmount": zod.number().nullable(),
   "updatedAt": zod.coerce.date().nullable()
 }).describe('Latest status derived from Mesh webhook deliveries for this transaction.')
+
+
+/**
+ * Returns the tokenId and brokerType captured from a previous successful connection, if any, so the client can skip re-linking the account on a repeat purchase.
+ * @summary Get the stored Mesh Managed Token for one-click return purchases
+ */
+export const GetReturnTokenResponse = zod.object({
+  "tokenId": zod.string().nullable(),
+  "brokerType": zod.string().nullable()
+}).describe('The stored Mesh Managed Token for a return purchase, if the demo user has connected an account before.')
+
+
+/**
+ * Persists the tokenId and brokerType returned by the Mesh SDK's onIntegrationConnected callback, so a later checkout can pass it back into Link as accessTokens and skip re-authentication.
+ * @summary Store a Mesh Managed Token for one-click return purchases
+ */
+export const StoreReturnTokenBody = zod.object({
+  "tokenId": zod.string(),
+  "brokerType": zod.string()
+}).describe('A Mesh Managed Token captured from onIntegrationConnected, to be stored for a future one-click return purchase.')
+
+export const StoreReturnTokenResponse = zod.object({
+  "success": zod.boolean()
+})
 
 
 /**

@@ -96,6 +96,7 @@ interface MeshLinkTokenResponse {
  */
 export async function createMeshLinkToken(
   transactionId: string,
+  options: { enableSmartFunding?: boolean } = {},
 ): Promise<string> {
   const response = await meshFetch<MeshLinkTokenResponse>(
     "/api/v1/linktoken",
@@ -114,6 +115,9 @@ export async function createMeshLinkToken(
             amount: PAYMENT_AMOUNT,
           },
         ],
+        ...(options.enableSmartFunding
+          ? { fundingOptions: { enabled: true } }
+          : {}),
       },
     },
   );

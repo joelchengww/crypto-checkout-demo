@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import {
+  CreateLinkTokenBody,
   CreateLinkTokenResponse,
   CreateCheckoutSessionBody,
   CreateCheckoutSessionResponse,
@@ -7,6 +8,9 @@ import {
   GetTransferStatusResponse,
   GetCheckoutPortfolioParams,
   GetCheckoutPortfolioResponse,
+  StoreReturnTokenBody,
+  StoreReturnTokenResponse,
+  GetReturnTokenResponse,
 } from "@workspace/api-zod";
 import {
   createMeshLinkToken,
@@ -16,18 +20,29 @@ import {
 } from "../../lib/mesh";
 import {
   getCheckoutSession,
+  getReturnToken,
   getTransferStatus,
   storeCheckoutSession,
+  storeReturnToken,
 } from "../../lib/checkoutStore";
 import { startPollingTransferStatus } from "../../lib/meshPoller";
 
 const router: IRouter = Router();
 
 router.post("/checkout/linktoken", async (req, res): Promise<void> => {
+  const parsed = CreateLinkTokenBody.safeParse(req.body ?? {});
+
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
   const transactionId = generateTransactionId();
 
   try {
-    const linkToken = await createMeshLinkToken(transactionId);
+    const linkToken = await createMeshLinkToken(transactionId, {
+      enableSmartFunding: parsed.data.enableSmartFunding,
+    });
     const issuedAt = new Date().toISOString();
 
     res.json(
@@ -84,6 +99,33 @@ router.get(
     );
   },
 );
+
+router.get("/checkout/return-token", (_req, res): void => {
+  const token = getReturnToken();
+
+  res.json(
+    GetReturnTokenResponse.parse({
+      tokenId: token?.tokenId ?? null,
+      brokerType: token?.brokerType ?? null,
+    }),
+  );
+});
+
+router.post("/checkout/return-token", (req, res): void => {
+  const parsed = StoreReturnTokenBody.safeParse(req.body);
+
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const { tokenId, brokerType } = parsed.data;
+  storeReturnToken({ tokenId, brokerType });
+
+  req.log.info({ brokerType }, "Return token stored for one-click checkout");
+
+  res.json(StoreReturnTokenResponse.parse({ success: true }));
+});
 
 router.post(
   "/checkout/portfolio/:transactionId",

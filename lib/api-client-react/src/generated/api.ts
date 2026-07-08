@@ -24,8 +24,12 @@ import type {
   CheckoutSessionInput,
   CheckoutSessionResult,
   HealthStatus,
+  LinkTokenInput,
   LinkTokenResult,
   PortfolioResult,
+  ReturnTokenInput,
+  ReturnTokenResult,
+  ReturnTokenStoreResult,
   TransferStatusResult
 } from './api.schemas';
 
@@ -146,14 +150,14 @@ export const getCreateLinkTokenUrl = () => {
  * Mints a fresh Mesh Link token for a new checkout attempt and returns it with a new transaction id.
  * @summary Create a Mesh Link payment token
  */
-export const createLinkToken = async ( options?: RequestInit): Promise<LinkTokenResult> => {
+export const createLinkToken = async (linkTokenInput?: LinkTokenInput, options?: RequestInit): Promise<LinkTokenResult> => {
 
   return customFetch<LinkTokenResult>(getCreateLinkTokenUrl(),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(linkTokenInput)
   }
 );}
 
@@ -162,8 +166,8 @@ export const createLinkToken = async ( options?: RequestInit): Promise<LinkToken
 
 
 export const getCreateLinkTokenMutationOptions = <TError = ErrorType<CheckoutError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLinkToken>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof createLinkToken>>, TError,void, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLinkToken>>, TError,{data?: BodyType<LinkTokenInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createLinkToken>>, TError,{data?: BodyType<LinkTokenInput>}, TContext> => {
 
 const mutationKey = ['createLinkToken'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -175,10 +179,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLinkToken>>, void> = () => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createLinkToken>>, {data?: BodyType<LinkTokenInput>}> = (props) => {
+          const {data} = props ?? {};
 
-
-          return  createLinkToken(requestOptions)
+          return  createLinkToken(data,requestOptions)
         }
 
 
@@ -189,18 +193,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type CreateLinkTokenMutationResult = NonNullable<Awaited<ReturnType<typeof createLinkToken>>>
-
+    export type CreateLinkTokenMutationBody = BodyType<LinkTokenInput> | undefined
     export type CreateLinkTokenMutationError = ErrorType<CheckoutError>
 
     /**
  * @summary Create a Mesh Link payment token
  */
 export const useCreateLinkToken = <TError = ErrorType<CheckoutError>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLinkToken>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createLinkToken>>, TError,{data?: BodyType<LinkTokenInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
  ): UseMutationResult<
         Awaited<ReturnType<typeof createLinkToken>>,
         TError,
-        void,
+        {data?: BodyType<LinkTokenInput>},
         TContext
       > => {
       return useMutation(getCreateLinkTokenMutationOptions(options));
@@ -355,6 +359,156 @@ export function useGetTransferStatus<TData = Awaited<ReturnType<typeof getTransf
 
 
 
+
+export const getGetReturnTokenUrl = () => {
+
+
+
+
+  return `/api/checkout/return-token`
+}
+
+/**
+ * Returns the tokenId and brokerType captured from a previous successful connection, if any, so the client can skip re-linking the account on a repeat purchase.
+ * @summary Get the stored Mesh Managed Token for one-click return purchases
+ */
+export const getReturnToken = async ( options?: RequestInit): Promise<ReturnTokenResult> => {
+
+  return customFetch<ReturnTokenResult>(getGetReturnTokenUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetReturnTokenQueryKey = () => {
+    return [
+    `/api/checkout/return-token`
+    ] as const;
+    }
+
+
+export const getGetReturnTokenQueryOptions = <TData = Awaited<ReturnType<typeof getReturnToken>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getReturnToken>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReturnTokenQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReturnToken>>> = ({ signal }) => getReturnToken({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReturnToken>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetReturnTokenQueryResult = NonNullable<Awaited<ReturnType<typeof getReturnToken>>>
+export type GetReturnTokenQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Get the stored Mesh Managed Token for one-click return purchases
+ */
+
+export function useGetReturnToken<TData = Awaited<ReturnType<typeof getReturnToken>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getReturnToken>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetReturnTokenQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getStoreReturnTokenUrl = () => {
+
+
+
+
+  return `/api/checkout/return-token`
+}
+
+/**
+ * Persists the tokenId and brokerType returned by the Mesh SDK's onIntegrationConnected callback, so a later checkout can pass it back into Link as accessTokens and skip re-authentication.
+ * @summary Store a Mesh Managed Token for one-click return purchases
+ */
+export const storeReturnToken = async (returnTokenInput: ReturnTokenInput, options?: RequestInit): Promise<ReturnTokenStoreResult> => {
+
+  return customFetch<ReturnTokenStoreResult>(getStoreReturnTokenUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(returnTokenInput)
+  }
+);}
+
+
+
+
+
+export const getStoreReturnTokenMutationOptions = <TError = ErrorType<CheckoutError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof storeReturnToken>>, TError,{data: BodyType<ReturnTokenInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof storeReturnToken>>, TError,{data: BodyType<ReturnTokenInput>}, TContext> => {
+
+const mutationKey = ['storeReturnToken'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof storeReturnToken>>, {data: BodyType<ReturnTokenInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  storeReturnToken(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type StoreReturnTokenMutationResult = NonNullable<Awaited<ReturnType<typeof storeReturnToken>>>
+    export type StoreReturnTokenMutationBody = BodyType<ReturnTokenInput>
+    export type StoreReturnTokenMutationError = ErrorType<CheckoutError>
+
+    /**
+ * @summary Store a Mesh Managed Token for one-click return purchases
+ */
+export const useStoreReturnToken = <TError = ErrorType<CheckoutError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof storeReturnToken>>, TError,{data: BodyType<ReturnTokenInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof storeReturnToken>>,
+        TError,
+        {data: BodyType<ReturnTokenInput>},
+        TContext
+      > => {
+      return useMutation(getStoreReturnTokenMutationOptions(options));
+    }
 
 export const getGetCheckoutPortfolioUrl = (transactionId: string,) => {
 

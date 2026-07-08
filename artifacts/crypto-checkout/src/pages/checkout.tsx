@@ -1,13 +1,19 @@
 import React, { useState, useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   useCreateLinkToken,
   useCreateCheckoutSession,
   useGetTransferStatus,
   useGetCheckoutPortfolio,
+  useGetReturnToken,
+  useStoreReturnToken,
   getGetTransferStatusQueryKey,
+  getGetReturnTokenQueryKey,
 } from "@workspace/api-client-react";
 import type { PortfolioResult } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -34,16 +40,22 @@ export default function CheckoutFlow() {
   const [state, setState] = useState<FlowState>({ type: "idle" });
   const [showExitReminder, setShowExitReminder] = useState(false);
   const sessionStartedRef = React.useRef(false);
+  const [enableSmartRouting, setEnableSmartRouting] = useState(true);
 
+  const queryClient = useQueryClient();
   const createLinkToken = useCreateLinkToken();
   const createSession = useCreateCheckoutSession();
   const getPortfolio = useGetCheckoutPortfolio();
+  const storeReturnToken = useStoreReturnToken();
+  const { data: returnToken } = useGetReturnToken();
 
   const handlePayClick = async () => {
     sessionStartedRef.current = false;
     setState({ type: "minting" });
     try {
-      let data = await createLinkToken.mutateAsync(undefined);
+      let data = await createLinkToken.mutateAsync({
+        data: { enableSmartFunding: enableSmartRouting },
+      });
       
       // Check expiry - > 9 minutes
       const issued = new Date(data.issuedAt).getTime();
@@ -51,7 +63,9 @@ export default function CheckoutFlow() {
       
       if (elapsedMinutes > 9) {
         setState({ type: "minting" }); // Refreshing...
-        data = await createLinkToken.mutateAsync(undefined);
+        data = await createLinkToken.mutateAsync({
+          data: { enableSmartFunding: enableSmartRouting },
+        });
       }
       
       setState({ 
@@ -61,16 +75,46 @@ export default function CheckoutFlow() {
         issuedAt: data.issuedAt 
       });
       
+      // A previously connected exchange's Mesh Managed Token (if any) lets
+      // returning users skip re-linking their account in the Link UI.
+      const accessTokens = returnToken?.tokenId && returnToken.brokerType
+        ? [{
+            accessToken: returnToken.tokenId,
+            brokerType: returnToken.brokerType,
+            brokerName: "",
+            accountId: "",
+            accountName: "",
+          }]
+        : undefined;
+
       // @ts-expect-error -- loaded from a CDN URL at runtime, no local type declarations
       const { createLink } = await import(/* @vite-ignore */ 'https://esm.sh/@meshconnect/web-link-sdk@3');
       const connection = createLink({
         renderType: 'overlay',
         theme: 'system',
         displayFiatCurrency: 'USD',
+        accessTokens,
         onIntegrationConnected: (payload: any) => {
           sessionStartedRef.current = true;
-          const accessToken = payload.accessToken.accountTokens[0].accessToken;
+          const accountToken = payload.accessToken.accountTokens[0];
+          const accessToken = accountToken.accessToken;
           const brokerType = payload.accessToken.brokerType;
+
+          // Store the stable tokenId (not the raw accessToken) so future
+          // visits can pass it back into Link and skip re-authentication.
+          if (accountToken.tokenId) {
+            storeReturnToken.mutate(
+              { data: { tokenId: accountToken.tokenId, brokerType } },
+              {
+                onSuccess: () => {
+                  queryClient.invalidateQueries({
+                    queryKey: getGetReturnTokenQueryKey(),
+                  });
+                },
+              },
+            );
+          }
+
           createSession.mutate(
             { data: { transactionId: data.transactionId, accessToken, brokerType } },
             {
@@ -139,6 +183,23 @@ export default function CheckoutFlow() {
       case "idle":
         return (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
+             <div className="flex items-start space-x-3 border border-border rounded-xl p-4 bg-card/40">
+               <Checkbox
+                 id="smart-routing"
+                 checked={enableSmartRouting}
+                 onCheckedChange={(checked) => setEnableSmartRouting(checked === true)}
+                 data-testid="checkbox-smart-routing"
+                 className="mt-0.5"
+               />
+               <div className="space-y-1">
+                 <Label htmlFor="smart-routing" className="text-sm font-medium text-white cursor-pointer">
+                   Enable smart routing
+                 </Label>
+                 <p className="text-xs text-muted-foreground font-mono leading-relaxed">
+                   Let Mesh auto-convert other assets you hold so the payment still goes through, even without USDC on hand.
+                 </p>
+               </div>
+             </div>
              <Button onClick={handlePayClick} size="lg" className="w-full text-lg h-14 font-bold uppercase tracking-wider rounded-xl overflow-hidden relative group" data-testid="button-pay-crypto">
                <span className="absolute inset-0 bg-white/20 group-hover:bg-white/30 transition-colors pointer-events-none"></span>
                <span className="relative z-10 flex items-center space-x-2">
@@ -276,10 +337,13 @@ export default function CheckoutFlow() {
                 <Button 
                   variant="outline" 
                   className="w-full mt-8 h-12 uppercase tracking-widest font-mono text-xs hover:bg-primary hover:text-black border-border transition-colors"
-                  onClick={() => setState({ type: "idle" })}
+                  onClick={handlePayClick}
                   data-testid="button-reset-demo"
                 >
                   Buy Again
+                  {returnToken?.tokenId ? (
+                    <span className="ml-2 normal-case tracking-normal text-primary/70">(one-click)</span>
+                  ) : null}
                 </Button>
              </div>
           </div>

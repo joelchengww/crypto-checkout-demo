@@ -35,10 +35,28 @@ const NOT_STARTED: TransferStatusRecord = {
 // Final states never get overwritten by a "lesser" update (see mergeTransferStatus).
 const FINAL_STATUSES: readonly TransferStatusValue[] = ["Succeeded", "Failed"];
 
+export interface ReturnToken {
+  tokenId: string;
+  brokerType: string;
+}
+
 // In-memory demo stores. All lookups are keyed by Mesh transactionId.
 const sessionsByTransactionId = new Map<string, CheckoutSession>();
 const transferStatusByTransactionId = new Map<string, TransferStatusRecord>();
 const seenWebhookEventIds = new Set<string>();
+
+// This demo has a single fixed Mesh userId (DEMO_USER_ID in mesh.ts), so the
+// Mesh Managed Token used for one-click return purchases is stored globally
+// rather than keyed per-user.
+let returnToken: ReturnToken | null = null;
+
+export function storeReturnToken(token: ReturnToken): void {
+  returnToken = token;
+}
+
+export function getReturnToken(): ReturnToken | null {
+  return returnToken;
+}
 
 /**
  * Merges a new transfer status update (from the webhook or the server-side
