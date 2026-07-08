@@ -16,13 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogContent,
@@ -34,16 +27,6 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Loader2, Zap, CheckCircle2, XCircle, ExternalLink, RotateCcw } from "lucide-react";
 import aj1Image from "@assets/generated_images/aj1-kids.jpg";
-
-// Representative balances shown for manual selection when smart routing is
-// disabled. This is a sandbox demo, so these are illustrative only — Mesh
-// still determines the actual funding source once the account is connected.
-const MANUAL_BALANCE_OPTIONS = [
-  { value: "USDC", label: "USDC — USD Coin" },
-  { value: "USDT", label: "USDT — Tether" },
-  { value: "ETH", label: "ETH — Ethereum" },
-  { value: "BTC", label: "BTC — Bitcoin" },
-];
 
 type FlowState =
   | { type: "idle" }
@@ -59,7 +42,6 @@ export default function CheckoutFlow() {
   const [showExitReminder, setShowExitReminder] = useState(false);
   const sessionStartedRef = React.useRef(false);
   const [enableSmartRouting, setEnableSmartRouting] = useState(true);
-  const [selectedAsset, setSelectedAsset] = useState<string | undefined>(undefined);
 
   const queryClient = useQueryClient();
   const createLinkToken = useCreateLinkToken();
@@ -69,10 +51,6 @@ export default function CheckoutFlow() {
   const clearReturnToken = useClearReturnToken();
   const { data: returnToken } = useGetReturnToken();
 
-  // Smart routing lets Mesh pick and auto-convert the funding asset. Without
-  // it, the demo requires the shopper to manually choose which balance to
-  // pay with before they can proceed.
-  const canPay = enableSmartRouting || Boolean(selectedAsset);
 
   const handlePayClick = async () => {
     sessionStartedRef.current = false;
@@ -212,13 +190,7 @@ export default function CheckoutFlow() {
                <Checkbox
                  id="smart-routing"
                  checked={enableSmartRouting}
-                 onCheckedChange={(checked) => {
-                   const next = checked === true;
-                   setEnableSmartRouting(next);
-                   if (next) {
-                     setSelectedAsset(undefined);
-                   }
-                 }}
+                 onCheckedChange={(checked) => setEnableSmartRouting(checked === true)}
                  data-testid="checkbox-smart-routing"
                  className="mt-0.5"
                />
@@ -228,34 +200,12 @@ export default function CheckoutFlow() {
                  </Label>
                  <p className="text-xs text-muted-foreground font-mono leading-relaxed">
                    Check box to allow Mesh auto-convert other assets you hold to USDC (if needed) for a seamless checkout.
+                   {!enableSmartRouting && " Off — you'll manually choose which balance to pay with once you connect."}
                  </p>
                </div>
              </div>
-             {!enableSmartRouting && (
-               <div className="space-y-2 border border-border rounded-xl p-4 bg-card/40 animate-in fade-in slide-in-from-top-2 duration-300">
-                 <Label htmlFor="manual-balance" className="text-sm font-medium text-white">
-                   Select balance to pay with
-                 </Label>
-                 <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-                   Smart routing is off, so confirm which balance you'll pay from before connecting (illustrative in this sandbox — Mesh still determines the actual funding source once your account is linked).
-                 </p>
-                 <Select value={selectedAsset} onValueChange={setSelectedAsset}>
-                   <SelectTrigger id="manual-balance" data-testid="select-manual-balance">
-                     <SelectValue placeholder="Choose a balance..." />
-                   </SelectTrigger>
-                   <SelectContent>
-                     {MANUAL_BALANCE_OPTIONS.map((option) => (
-                       <SelectItem key={option.value} value={option.value}>
-                         {option.label}
-                       </SelectItem>
-                     ))}
-                   </SelectContent>
-                 </Select>
-               </div>
-             )}
              <Button
                onClick={handlePayClick}
-               disabled={!canPay}
                size="lg"
                className="w-full text-lg h-14 font-bold uppercase tracking-wider rounded-xl overflow-hidden relative group"
                data-testid="button-pay-crypto"

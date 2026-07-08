@@ -115,9 +115,7 @@ export async function createMeshLinkToken(
             amount: PAYMENT_AMOUNT,
           },
         ],
-        ...(options.enableSmartFunding
-          ? { fundingOptions: { enabled: true } }
-          : {}),
+        fundingOptions: { enabled: Boolean(options.enableSmartFunding) },
       },
     },
   );
