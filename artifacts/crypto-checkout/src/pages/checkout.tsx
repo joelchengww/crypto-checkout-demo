@@ -359,6 +359,10 @@ export default function CheckoutFlow() {
              </div>
           </div>
           
+          <p className="text-xs font-mono text-muted-foreground/70 text-center">
+            Only Coinbase and Binance are live in this sandbox demo — other exchanges shown by Mesh Link are pending support.
+          </p>
+          
           {/* Dynamic Checkout Area */}
           <div className="pt-2">
              {renderCheckoutArea()}
