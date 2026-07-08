@@ -13,8 +13,6 @@ import {
 } from "@workspace/api-client-react";
 import type { PortfolioResult } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,7 +39,6 @@ export default function CheckoutFlow() {
   const [state, setState] = useState<FlowState>({ type: "idle" });
   const [showExitReminder, setShowExitReminder] = useState(false);
   const sessionStartedRef = React.useRef(false);
-  const [enableSmartRouting, setEnableSmartRouting] = useState(true);
 
   const queryClient = useQueryClient();
   const createLinkToken = useCreateLinkToken();
@@ -57,7 +54,7 @@ export default function CheckoutFlow() {
     setState({ type: "minting" });
     try {
       let data = await createLinkToken.mutateAsync({
-        data: { enableSmartFunding: enableSmartRouting },
+        data: { enableSmartFunding: true },
       });
       
       // Check expiry - > 9 minutes
@@ -67,7 +64,7 @@ export default function CheckoutFlow() {
       if (elapsedMinutes > 9) {
         setState({ type: "minting" }); // Refreshing...
         data = await createLinkToken.mutateAsync({
-          data: { enableSmartFunding: enableSmartRouting },
+          data: { enableSmartFunding: true },
         });
       }
       
@@ -186,24 +183,6 @@ export default function CheckoutFlow() {
       case "idle":
         return (
           <div className="space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-500">
-             <div className="flex items-start space-x-3 border border-border rounded-xl p-4 bg-card/40">
-               <Checkbox
-                 id="smart-routing"
-                 checked={enableSmartRouting}
-                 onCheckedChange={(checked) => setEnableSmartRouting(checked === true)}
-                 data-testid="checkbox-smart-routing"
-                 className="mt-0.5"
-               />
-               <div className="space-y-1">
-                 <Label htmlFor="smart-routing" className="text-sm font-medium text-white cursor-pointer">
-                   Enable smart routing
-                 </Label>
-                 <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-                   Check box to allow Mesh auto-convert other assets you hold to USDC (if needed) for a seamless checkout.
-                   {!enableSmartRouting && " Off — you'll manually choose which balance to pay with once you connect."}
-                 </p>
-               </div>
-             </div>
              <Button
                onClick={handlePayClick}
                size="lg"
@@ -350,9 +329,6 @@ export default function CheckoutFlow() {
                   data-testid="button-reset-demo"
                 >
                   Buy Again
-                  {returnToken?.tokenId ? (
-                    <span className="ml-2 normal-case tracking-normal text-primary/70">(one-click)</span>
-                  ) : null}
                 </Button>
              </div>
           </div>
