@@ -127,19 +127,9 @@ export default function CheckoutFlow() {
                <span className="absolute inset-0 bg-white/20 group-hover:bg-white/30 transition-colors pointer-events-none"></span>
                <span className="relative z-10 flex items-center space-x-2">
                  <Zap className="w-5 h-5 fill-current" />
-                 <span>Pay with Crypto</span>
+                 <span>Buy with Crypto</span>
                </span>
              </Button>
-             
-             <div className="text-xs font-mono text-muted-foreground text-center p-4 border border-border/50 rounded-xl bg-card/30">
-               <span className="text-primary font-bold uppercase mb-2 block tracking-widest">Sandbox Login</span>
-               <div className="grid grid-cols-2 gap-2 text-left">
-                 <div><span className="opacity-50">Exchange:</span> <span className="text-white">Coinbase/Binance</span></div>
-                 <div><span className="opacity-50">User:</span> <span className="text-white">Mesh</span></div>
-                 <div><span className="opacity-50">Pass:</span> <span className="text-white">Pass123</span></div>
-                 <div><span className="opacity-50">MFA:</span> <span className="text-white">123456</span></div>
-               </div>
-             </div>
           </div>
         );
         
@@ -347,7 +337,7 @@ export default function CheckoutFlow() {
           {/* Destination Address Hint */}
           <div className="bg-card/40 border border-border rounded-2xl p-6 space-y-4 backdrop-blur-xl shadow-xl">
              <div className="text-xs uppercase tracking-widest text-muted-foreground font-mono flex items-center justify-between">
-               <span>Settlement Info</span>
+               <span>Payment Info</span>
                <Zap className="w-4 h-4 text-primary opacity-50" />
              </div>
              
