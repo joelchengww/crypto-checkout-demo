@@ -434,7 +434,7 @@ export default function CheckoutFlow() {
              </p>
              <div className="flex items-center justify-center gap-8 pt-1">
                <img src={coinbaseLogo} alt="Coinbase" className="h-5 w-auto opacity-90" data-testid="img-logo-coinbase" />
-               <img src={binanceLogo} alt="Binance" className="h-7 w-auto opacity-90" data-testid="img-logo-binance" />
+               <img src={binanceLogo} alt="Binance" className="h-16 w-auto opacity-90" data-testid="img-logo-binance" />
              </div>
           </div>
 
