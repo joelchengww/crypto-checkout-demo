@@ -25,6 +25,8 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Loader2, Zap, CheckCircle2, XCircle, ExternalLink, RotateCcw } from "lucide-react";
 import aj1Image from "@assets/generated_images/aj1-kids.jpg";
+import coinbaseLogo from "@assets/brand_logos/coinbase-logo.png";
+import binanceLogo from "@assets/brand_logos/binance-logo.png";
 
 type FlowState =
   | { type: "idle" }
@@ -430,6 +432,10 @@ export default function CheckoutFlow() {
              <p className="text-xs font-mono text-muted-foreground/70 text-center">
                Only Coinbase and Binance are live in this sandbox demo — other exchanges shown by Mesh Link are pending support.
              </p>
+             <div className="flex items-center justify-center gap-8 pt-1">
+               <img src={coinbaseLogo} alt="Coinbase" className="h-5 w-auto opacity-90" data-testid="img-logo-coinbase" />
+               <img src={binanceLogo} alt="Binance" className="h-7 w-auto opacity-90" data-testid="img-logo-binance" />
+             </div>
           </div>
 
           <div className="flex justify-end">
