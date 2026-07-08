@@ -47,3 +47,10 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# Agent working memory / scratch (not needed to review app code)
+.agents/
+
+# Binary/media assets and pasted prompt dumps (not needed to review app code;
+# this repo is for code review, not for cloning and running the app)
+attached_assets/
