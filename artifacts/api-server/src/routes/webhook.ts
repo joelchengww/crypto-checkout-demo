@@ -11,6 +11,22 @@ import { logger } from "../lib/logger";
 
 const router: IRouter = Router();
 
+const VALID_TRANSFER_STATUSES: readonly TransferStatusValue[] = [
+  "NotStarted",
+  "Pending",
+  "Succeeded",
+  "Failed",
+  "RefundPending",
+  "RefundSucceeded",
+];
+
+function isValidTransferStatus(value: unknown): value is TransferStatusValue {
+  return (
+    typeof value === "string" &&
+    (VALID_TRANSFER_STATUSES as readonly string[]).includes(value)
+  );
+}
+
 interface MeshWebhookPayload {
   EventId?: string;
   TransactionId?: string;
@@ -52,7 +68,7 @@ function verifySignature(rawBody: Buffer, signatureHeader: string): boolean {
 
 // Mounted with express.raw() in app.ts (before express.json()) so the raw
 // request bytes are available for HMAC signature verification.
-router.post("/webhook", (req: Request, res: Response): void => {
+router.post("/", (req: Request, res: Response): void => {
   const signature = req.get("X-Mesh-Signature-256");
   const rawBody = req.body as Buffer;
 
@@ -82,6 +98,14 @@ router.post("/webhook", (req: Request, res: Response): void => {
 
   if (!EventId || !TransactionId || !TransferStatus) {
     logger.warn({ payload }, "Mesh webhook payload missing required fields");
+    return;
+  }
+
+  if (!isValidTransferStatus(TransferStatus)) {
+    logger.warn(
+      { EventId, TransactionId, TransferStatus },
+      "Mesh webhook sent an unrecognized transfer status, ignoring",
+    );
     return;
   }
 

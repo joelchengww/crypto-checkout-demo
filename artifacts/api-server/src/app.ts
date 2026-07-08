@@ -30,7 +30,8 @@ app.use(cors());
 
 // Mesh webhook signature verification needs the raw request bytes, so it must
 // be mounted with express.raw() BEFORE the express.json() body parser below.
-app.use("/api", express.raw({ type: "*/*" }), webhookRouter);
+// Scoped strictly to /api/webhook so other /api/* JSON routes are unaffected.
+app.use("/api/webhook", express.raw({ type: "*/*" }), webhookRouter);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
