@@ -182,7 +182,7 @@ export default function CheckoutFlow() {
                      <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
                    </span>
                    <span className="text-sm font-mono text-primary font-semibold uppercase tracking-wider">
-                     {transferStatus?.status || "NotStarted"}
+                     {transferStatus?.status === "NotStarted" || !transferStatus?.status ? "Not Yet Started" : transferStatus.status}
                    </span>
                  </div>
                  
@@ -243,7 +243,7 @@ export default function CheckoutFlow() {
                 <div className="space-y-4">
                    <h4 className="text-xs uppercase tracking-widest text-muted-foreground font-mono flex items-center">
                      <span className="w-2 h-2 rounded-full bg-primary mr-2"></span>
-                     Remaining Balance • {state.result.institutionName}
+                     Other Available Balance • {state.result.institutionName}
                    </h4>
                    
                    <div className="text-4xl font-bold text-white font-mono border border-border p-6 rounded-xl bg-background/50 flex justify-between items-center relative shadow-inner">
@@ -279,7 +279,7 @@ export default function CheckoutFlow() {
                   onClick={() => setState({ type: "idle" })}
                   data-testid="button-reset-demo"
                 >
-                  Start New Demo
+                  Buy Again
                 </Button>
              </div>
           </div>
