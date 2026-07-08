@@ -2,6 +2,7 @@ import express, { type Express } from "express";
 import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
+import webhookRouter from "./routes/webhook";
 import { logger } from "./lib/logger";
 
 const app: Express = express();
@@ -26,6 +27,11 @@ app.use(
   }),
 );
 app.use(cors());
+
+// Mesh webhook signature verification needs the raw request bytes, so it must
+// be mounted with express.raw() BEFORE the express.json() body parser below.
+app.use("/api", express.raw({ type: "*/*" }), webhookRouter);
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 

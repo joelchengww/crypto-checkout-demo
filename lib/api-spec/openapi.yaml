@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: checkout
+    description: Mesh Connect crypto checkout operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,100 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /checkout/linktoken:
+    post:
+      operationId: createLinkToken
+      tags: [checkout]
+      summary: Create a Mesh Link payment token
+      description: Mints a fresh Mesh Link token for a new checkout attempt and returns it with a new transaction id.
+      responses:
+        "200":
+          description: Link token created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LinkTokenResult"
+        "500":
+          description: Mesh API or configuration error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutError"
+  /checkout/session:
+    post:
+      operationId: createCheckoutSession
+      tags: [checkout]
+      summary: Store the connected account's access token
+      description: Persists the accessToken and brokerType returned by the Mesh SDK's onIntegrationConnected callback, keyed by transactionId, so the server can read the portfolio later.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckoutSessionInput"
+      responses:
+        "200":
+          description: Session stored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutSessionResult"
+        "400":
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutError"
+  /checkout/transfer-status/{transactionId}:
+    get:
+      operationId: getTransferStatus
+      tags: [checkout]
+      summary: Get the latest known transfer status
+      description: Returns the latest status recorded from Mesh webhook events for the given transaction. The frontend polls this endpoint.
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Latest transfer status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransferStatusResult"
+  /checkout/portfolio/{transactionId}:
+    post:
+      operationId: getCheckoutPortfolio
+      tags: [checkout]
+      summary: Read the connected account's remaining portfolio
+      description: Uses the accessToken stored for this transaction to call Mesh holdings/get and returns the current crypto holdings.
+      parameters:
+        - name: transactionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Portfolio holdings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioResult"
+        "400":
+          description: No connected session for this transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutError"
+        "500":
+          description: Mesh API or configuration error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CheckoutError"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +129,108 @@ components:
           type: string
       required:
         - status
+    CheckoutError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    LinkTokenResult:
+      type: object
+      description: A freshly minted Mesh Link token plus the transaction id it is bound to.
+      properties:
+        linkToken:
+          type: string
+        transactionId:
+          type: string
+        issuedAt:
+          type: string
+          format: date-time
+      required:
+        - linkToken
+        - transactionId
+        - issuedAt
+    CheckoutSessionInput:
+      type: object
+      properties:
+        transactionId:
+          type: string
+        accessToken:
+          type: string
+        brokerType:
+          type: string
+      required:
+        - transactionId
+        - accessToken
+        - brokerType
+    CheckoutSessionResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+    TransferStatusResult:
+      type: object
+      description: Latest status derived from Mesh webhook deliveries for this transaction.
+      properties:
+        transactionId:
+          type: string
+        status:
+          type: string
+          enum:
+            - NotStarted
+            - Pending
+            - Succeeded
+            - Failed
+            - RefundPending
+            - RefundSucceeded
+        txHash:
+          type: ["string", "null"]
+        provider:
+          type: ["string", "null"]
+        destinationAmount:
+          type: ["number", "null"]
+        updatedAt:
+          type: ["string", "null"]
+          format: date-time
+      required:
+        - transactionId
+        - status
+        - txHash
+        - provider
+        - destinationAmount
+        - updatedAt
+    PortfolioPosition:
+      type: object
+      properties:
+        symbol:
+          type: string
+        amount:
+          type: number
+        lastPrice:
+          type: number
+        marketValue:
+          type: number
+      required:
+        - symbol
+        - amount
+        - lastPrice
+        - marketValue
+    PortfolioResult:
+      type: object
+      properties:
+        institutionName:
+          type: string
+        positions:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortfolioPosition"
+        totalValue:
+          type: number
+      required:
+        - institutionName
+        - positions
+        - totalValue
 
