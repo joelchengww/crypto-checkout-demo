@@ -19,6 +19,7 @@ import {
   getTransferStatus,
   storeCheckoutSession,
 } from "../../lib/checkoutStore";
+import { startPollingTransferStatus } from "../../lib/meshPoller";
 
 const router: IRouter = Router();
 
@@ -54,6 +55,11 @@ router.post("/checkout/session", async (req, res): Promise<void> => {
 
   const { transactionId, accessToken, brokerType } = parsed.data;
   storeCheckoutSession(transactionId, { accessToken, brokerType });
+
+  // Webhook delivery is the primary source of truth, but sandbox webhooks
+  // can be delayed or absent — start a backfill poll against Mesh's transfer
+  // history as soon as the Link session (and thus the transfer) is launched.
+  startPollingTransferStatus(transactionId);
 
   req.log.info({ transactionId, brokerType }, "Checkout session stored");
 

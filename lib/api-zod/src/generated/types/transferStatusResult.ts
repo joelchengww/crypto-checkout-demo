@@ -15,6 +15,11 @@ export interface TransferStatusResult {
   status: TransferStatusResultStatus;
   /** @nullable */
   txHash: string | null;
+  /**
+     * Blockchain explorer URL for txHash, when known.
+     * @nullable
+     */
+  infoUrl: string | null;
   /** @nullable */
   provider: string | null;
   /** @nullable */

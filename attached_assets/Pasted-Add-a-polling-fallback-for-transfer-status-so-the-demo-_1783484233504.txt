@@ -1,0 +1,31 @@
+Add a polling fallback for transfer status, so the demo still resolves to Succeeded (and advances to the portfolio step) even if the webhook is delayed or never arrives in sandbox. Treat the webhook as the PRIMARY source of truth and polling as a backfill — reconcile both into the same per-transaction status store, keyed by transactionId.
+
+=== NEW SERVER-SIDE POLL AGAINST MESH ===
+- Add a helper that queries Mesh's managed transfers history:
+    GET https://sandbox-integration-api.meshconnect.com/api/v1/transfers/managed/mesh?ClientTransactionId=<transactionId>&Count=1&DescendingOrder=true
+  with the usual headers (X-Client-Id, X-Client-Secret).
+- IMPORTANT: the query param is ClientTransactionId and it must equal the transactionId you set in transferOptions.transactionId when minting the payment Link Token. This is how you match the transfer back to this checkout.
+- Parse response.content.items[0]. Relevant fields:
+    status        -> "pending" | "succeeded" | "failed"  (note: lowercase here, unlike the webhook's Pending/Succeeded/Failed — normalize both to one casing)
+    hash          -> blockchain tx hash (equivalent to the webhook's TxHash)
+    infoUrl       -> blockchain explorer URL for the tx (use this to make the hash a clickable link)
+    symbol, amount, networkName, destinationAmount, from.name (source provider)
+- If items is empty, the transfer isn't recorded yet — treat as still pending and keep polling.
+
+=== RECONCILE INTO THE EXISTING STATUS STORE ===
+- Maintain the same store keyed by transactionId: { status, txHash, infoUrl, provider, updatedAt, source: 'webhook' | 'poll' }.
+- Merge rule: apply whichever update is newer/more advanced. Never let a poll result downgrade a status the webhook already set to a final state (Succeeded/Failed). Normalize status casing so 'succeeded' (poll) and 'Succeeded' (webhook) are treated as equal.
+- Keep idempotency: webhook dedupe stays on EventId; polling simply upserts the latest known state.
+
+=== WHEN TO POLL ===
+- Start a server-side poll loop for a transactionId as soon as its payment Link session is launched. Poll every ~3-5 seconds.
+- Stop polling for that transactionId when status is a final state (Succeeded or Failed) or after a timeout (e.g. 5 minutes), whichever comes first.
+- Do NOT poll faster than every 3 seconds (respect rate limits). Back off on any 429/tooManyRequest response.
+
+=== FRONTEND (no change to its contract) ===
+- The frontend keeps polling the same GET /api/transfer-status/:transactionId relay endpoint it already uses — it does not care whether the backend learned the status from the webhook or from the history poll.
+- Continue to reveal the TxHash once status is Pending, and now render it as a link using infoUrl when available. On Succeeded, stop and load the portfolio as before.
+
+=== RESULT ===
+- Webhook arrives first in the normal case -> instant update.
+- If the webhook is late or absent (common in sandbox), the poll backfills the same status within a few seconds, so the demo always advances to Succeeded and the portfolio view. Add a one-line README note explaining this dual mechanism.

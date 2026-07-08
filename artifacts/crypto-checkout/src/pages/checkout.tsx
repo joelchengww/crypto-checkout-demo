@@ -182,7 +182,7 @@ export default function CheckoutFlow() {
                  
                  {transferStatus?.txHash && (
                    <a 
-                     href={`https://etherscan.io/tx/${transferStatus.txHash}`} 
+                     href={transferStatus.infoUrl ?? `https://etherscan.io/tx/${transferStatus.txHash}`} 
                      target="_blank" 
                      rel="noopener noreferrer"
                      className="mt-6 flex items-center space-x-2 text-xs font-mono text-muted-foreground hover:text-primary transition-colors border border-border px-4 py-2 rounded-lg bg-background/50 hover:bg-background group w-full justify-center"

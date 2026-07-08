@@ -28,17 +28,28 @@ function getMeshCredentials(): { clientId: string; apiKey: string } {
   return { clientId, apiKey };
 }
 
-async function meshFetch<T>(path: string, body: unknown): Promise<T> {
+export class MeshRateLimitError extends MeshApiError {}
+
+async function meshRequest<T>(
+  method: "GET" | "POST",
+  path: string,
+  options: { body?: unknown; query?: Record<string, string> } = {},
+): Promise<T> {
   const { clientId, apiKey } = getMeshCredentials();
 
-  const res = await fetch(`${MESH_SANDBOX_BASE_URL}${path}`, {
-    method: "POST",
+  const url = new URL(`${MESH_SANDBOX_BASE_URL}${path}`);
+  for (const [key, value] of Object.entries(options.query ?? {})) {
+    url.searchParams.set(key, value);
+  }
+
+  const res = await fetch(url, {
+    method,
     headers: {
       "Content-Type": "application/json",
       "X-Client-Id": clientId,
       "X-Client-Secret": apiKey,
     },
-    body: JSON.stringify(body),
+    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
   });
 
   const text = await res.text();
@@ -49,6 +60,11 @@ async function meshFetch<T>(path: string, body: unknown): Promise<T> {
     } catch {
       json = { raw: text };
     }
+  }
+
+  if (res.status === 429) {
+    logger.warn({ path, response: json }, "Mesh sandbox API rate limited");
+    throw new MeshRateLimitError(`Mesh API request to ${path} was rate limited`);
   }
 
   if (!res.ok) {
@@ -62,6 +78,10 @@ async function meshFetch<T>(path: string, body: unknown): Promise<T> {
   }
 
   return json as T;
+}
+
+async function meshFetch<T>(path: string, body: unknown): Promise<T> {
+  return meshRequest<T>("POST", path, { body });
 }
 
 interface MeshLinkTokenResponse {
@@ -149,6 +169,70 @@ export async function getMeshHoldings(
   return {
     institutionName: response.content.institutionName,
     positions,
+  };
+}
+
+export interface MeshTransferSnapshot {
+  status: "Pending" | "Succeeded" | "Failed";
+  txHash: string | null;
+  infoUrl: string | null;
+  provider: string | null;
+  destinationAmount: number | null;
+}
+
+interface MeshTransfersHistoryResponse {
+  content: {
+    items: Array<{
+      status?: string;
+      hash?: string;
+      infoUrl?: string;
+      destinationAmount?: number;
+      from?: { name?: string };
+    }>;
+  };
+}
+
+/**
+ * Polls Mesh's managed transfers history for the transfer matching this
+ * checkout's transactionId (passed as transferOptions.transactionId when the
+ * link token was minted). Returns null if the transfer isn't recorded yet.
+ */
+export async function getMeshTransferStatus(
+  transactionId: string,
+): Promise<MeshTransferSnapshot | null> {
+  const response = await meshRequest<MeshTransfersHistoryResponse>(
+    "GET",
+    "/api/v1/transfers/managed/mesh",
+    {
+      query: {
+        ClientTransactionId: transactionId,
+        Count: "1",
+        DescendingOrder: "true",
+      },
+    },
+  );
+
+  const item = response.content.items[0];
+  if (!item) {
+    return null;
+  }
+
+  // Mesh's history endpoint reports lowercase status; normalize to the same
+  // casing used by webhook deliveries.
+  const normalizedStatus = item.status?.toLowerCase();
+  const status: MeshTransferSnapshot["status"] =
+    normalizedStatus === "succeeded"
+      ? "Succeeded"
+      : normalizedStatus === "failed"
+        ? "Failed"
+        : "Pending";
+
+  return {
+    status,
+    txHash: item.hash ?? null,
+    infoUrl: item.infoUrl ?? null,
+    provider: item.from?.name ?? null,
+    destinationAmount: item.destinationAmount ?? null,
   };
 }
 

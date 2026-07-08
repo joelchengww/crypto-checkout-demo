@@ -4,7 +4,7 @@ import { getMeshWebhookSecret, MeshConfigError } from "../lib/mesh";
 import {
   hasSeenWebhookEvent,
   markWebhookEventSeen,
-  updateTransferStatus,
+  mergeTransferStatus,
   type TransferStatusValue,
 } from "../lib/checkoutStore";
 import { logger } from "../lib/logger";
@@ -115,12 +115,16 @@ router.post("/", (req: Request, res: Response): void => {
   }
   markWebhookEventSeen(EventId);
 
-  updateTransferStatus(TransactionId, {
+  mergeTransferStatus(TransactionId, {
     status: TransferStatus,
     txHash: payload.TxHash ?? null,
+    // The webhook never includes an explorer URL; mergeTransferStatus will
+    // carry forward one the poll fallback already discovered, if any.
+    infoUrl: null,
     provider: payload.SourceAccountProvider ?? null,
     destinationAmount: payload.DestinationAmount ?? null,
     updatedAt: new Date().toISOString(),
+    source: "webhook",
   });
 
   logger.info(

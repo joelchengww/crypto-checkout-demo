@@ -55,6 +55,7 @@ export const GetTransferStatusResponse = zod.object({
   "transactionId": zod.string(),
   "status": zod.enum(['NotStarted', 'Pending', 'Succeeded', 'Failed', 'RefundPending', 'RefundSucceeded']),
   "txHash": zod.string().nullable(),
+  "infoUrl": zod.string().nullable().describe('Blockchain explorer URL for txHash, when known.'),
   "provider": zod.string().nullable(),
   "destinationAmount": zod.number().nullable(),
   "updatedAt": zod.coerce.date().nullable()

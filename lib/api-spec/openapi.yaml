@@ -188,6 +188,9 @@ components:
             - RefundSucceeded
         txHash:
           type: ["string", "null"]
+        infoUrl:
+          type: ["string", "null"]
+          description: Blockchain explorer URL for txHash, when known.
         provider:
           type: ["string", "null"]
         destinationAmount:
@@ -199,6 +202,7 @@ components:
         - transactionId
         - status
         - txHash
+        - infoUrl
         - provider
         - destinationAmount
         - updatedAt
