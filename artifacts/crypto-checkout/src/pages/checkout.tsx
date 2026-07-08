@@ -8,6 +8,15 @@ import {
 } from "@workspace/api-client-react";
 import type { PortfolioResult } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Loader2, Zap, CheckCircle2, XCircle, ExternalLink } from "lucide-react";
 import aj1Image from "@assets/generated_images/aj1-kids.jpg";
@@ -23,12 +32,15 @@ type FlowState =
 
 export default function CheckoutFlow() {
   const [state, setState] = useState<FlowState>({ type: "idle" });
+  const [showExitReminder, setShowExitReminder] = useState(false);
+  const sessionStartedRef = React.useRef(false);
 
   const createLinkToken = useCreateLinkToken();
   const createSession = useCreateCheckoutSession();
   const getPortfolio = useGetCheckoutPortfolio();
 
   const handlePayClick = async () => {
+    sessionStartedRef.current = false;
     setState({ type: "minting" });
     try {
       let data = await createLinkToken.mutateAsync(undefined);
@@ -56,6 +68,7 @@ export default function CheckoutFlow() {
         theme: 'system',
         displayFiatCurrency: 'USD',
         onIntegrationConnected: (payload: any) => {
+          sessionStartedRef.current = true;
           const accessToken = payload.accessToken.accountTokens[0].accessToken;
           const brokerType = payload.accessToken.brokerType;
           createSession.mutate(
@@ -75,6 +88,9 @@ export default function CheckoutFlow() {
           if (err) {
             setState({ type: "error", error: "Connection closed unexpectedly." });
           } else {
+            if (sessionStartedRef.current) {
+              setShowExitReminder(true);
+            }
             setState((prev) => (prev.type === "connecting" ? { type: "idle" } : prev));
           }
         }
@@ -324,7 +340,7 @@ export default function CheckoutFlow() {
             </h1>
             <p className="text-muted-foreground text-sm lg:text-base uppercase tracking-[0.2em] font-mono flex items-center">
               <span className="w-2 h-2 rounded-full bg-primary mr-3 animate-pulse"></span>
-              Limited Drop • Live Settlement
+              Limited Drop • Buy with crypto, safely
             </p>
           </div>
           
@@ -370,6 +386,20 @@ export default function CheckoutFlow() {
           
         </div>
       </div>
+
+      <AlertDialog open={showExitReminder} onOpenChange={setShowExitReminder}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Keep an eye on your transaction</AlertDialogTitle>
+            <AlertDialogDescription>
+              Your payment is not confirmed yet. Please keep track of the transaction status below — it will only be marked as paid once the transfer is confirmed successful.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogAction onClick={() => setShowExitReminder(false)}>Got it</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
